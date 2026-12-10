@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""CI 专用：为 Kotlin 编译验证生成占位的 ffmpeg-kit AAR。
+
+真正的 AAR 需要跑 tools/ffmpeg/build_ffmpeg_kit_wsl.sh 构建，成本高。
+编译验证只需要 preBuild 的校验放过，不产出 APK，所以用占位包应付校验。
+本脚本只在 CI 临时工作区运行，产物不进仓库。
+"""
+
+import sys
+import zipfile
+
+AAR_PATH = "app/libs/ffmpeg-kit-local.aar"
+
+# 与 app/build.gradle.kts 中 requiredFfmpegKitArm64Libraries 保持一致
+ENTRIES = [
+    "jni/arm64-v8a/libavcodec.so",
+    "jni/arm64-v8a/libavdevice.so",
+    "jni/arm64-v8a/libavfilter.so",
+    "jni/arm64-v8a/libavformat.so",
+    "jni/arm64-v8a/libavutil.so",
+    "jni/arm64-v8a/libswresample.so",
+    "jni/arm64-v8a/libswscale.so",
+    "jni/arm64-v8a/libffmpegkit_abidetect.so",
+]
+
+
+def main() -> int:
+    with zipfile.ZipFile(AAR_PATH, "w") as archive:
+        for name in ENTRIES:
+            archive.writestr(name, b"placeholder-for-compile-check")
+    print(f"stub aar written: {AAR_PATH} ({len(ENTRIES)} entries)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
