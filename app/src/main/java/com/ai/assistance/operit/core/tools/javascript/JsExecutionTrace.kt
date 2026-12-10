@@ -10,7 +10,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-internal interface JsExecutionListener {
+interface JsExecutionListener {
     fun onCallLog(callId: String, level: String, message: String) {}
 
     fun onIntermediateResult(callId: String, value: Any?) {}
