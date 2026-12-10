@@ -1,0 +1,22 @@
+# 统一换行符，避免跨平台污染
+* text=auto eol=lf
+
+# 二进制文件：禁止任何转换
+*.jar  binary
+*.so   binary
+*.aar  binary
+*.apk  binary
+*.zip  binary
+*.xz   binary
+*.ttf  binary
+*.webp binary
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.mp4  binary
+*.db   binary
+
+# Gradle wrapper 保留 LF
+gradlew text eol=lf
+*.bat   text eol=crlf
