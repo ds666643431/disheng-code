@@ -13,6 +13,8 @@ AAR_PATH = "app/libs/ffmpeg-kit-local.aar"
 
 # 与 app/build.gradle.kts 中 requiredFfmpegKitArm64Libraries 保持一致
 ENTRIES = [
+    "jni/arm64-v8a/libc++_shared.so",
+    "jni/arm64-v8a/libffmpegkit.so",
     "jni/arm64-v8a/libavcodec.so",
     "jni/arm64-v8a/libavdevice.so",
     "jni/arm64-v8a/libavfilter.so",
