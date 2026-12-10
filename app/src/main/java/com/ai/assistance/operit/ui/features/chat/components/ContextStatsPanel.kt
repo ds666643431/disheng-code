@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ai.assistance.operit.api.chat.ContextCategory
 import com.ai.assistance.operit.api.chat.ContextCompositionTracker
+import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
+import com.ai.assistance.operit.ui.theme.liquidGlass
 
 /** 分布条配色：按类别区分，保证相邻色块可辨识。 */
 @Composable
@@ -74,13 +76,13 @@ fun ContextStatsTrigger(
         }
 
     val shape = CircleShape
-    val glassEnabled = com.ai.assistance.operit.ui.theme.isLiquidGlassSupported()
+    val glassEnabled = isLiquidGlassSupported()
 
     Box(
         modifier =
             modifier
                 .size(32.dp)
-                .com.ai.assistance.operit.ui.theme.liquidGlass(
+                .liquidGlass(
                     enabled = glassEnabled,
                     shape = shape,
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -139,13 +141,13 @@ fun ContextStatsPanel(
     val cacheStats by ContextCompositionTracker.cacheStats.collectAsState()
 
     val shape = RoundedCornerShape(20.dp)
-    val glassEnabled = com.ai.assistance.operit.ui.theme.isLiquidGlassSupported()
+    val glassEnabled = isLiquidGlassSupported()
 
     Surface(
         modifier =
             modifier
                 .fillMaxWidth()
-                .com.ai.assistance.operit.ui.theme.liquidGlass(
+                .liquidGlass(
                     enabled = glassEnabled,
                     shape = shape,
                     containerColor = MaterialTheme.colorScheme.surface,

@@ -160,6 +160,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
 import com.ai.assistance.operit.ui.theme.isWaterGlassSupported
 import com.ai.assistance.operit.ui.theme.liquidGlass
@@ -1596,7 +1597,12 @@ private fun AgentModelSelectorPopup(
                 visible = visible,
                 enter = enterTransition,
                 exit = exitTransition,
-                modifier = Modifier.transformOrigin(TransformOrigin(1f, 1f)),
+                modifier =
+                    Modifier.graphicsLayer {
+                        // 缩放原点放在右下角，与触发按钮位置对齐，
+                        // 视觉上像是从按钮里长出来。
+                        transformOrigin = TransformOrigin(1f, 1f)
+                    },
             ) {
                 val popupShape = RoundedCornerShape(16.dp)
                 val popupGlassEnabled = isLiquidGlassSupported()
