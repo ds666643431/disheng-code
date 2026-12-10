@@ -28,6 +28,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
+import com.ai.assistance.operit.ui.theme.liquidGlass
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Add
@@ -1866,7 +1868,23 @@ fun ChatHistorySelector(
         )
     }
 
-    Column(modifier = modifier) {
+    // 历史会话侧边栏：液态毛玻璃底，透出主会话内容。
+    val drawerShape = RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp)
+    val drawerGlassEnabled = isLiquidGlassSupported()
+    Column(
+        modifier =
+            modifier
+                .liquidGlass(
+                    enabled = drawerGlassEnabled,
+                    shape = drawerShape,
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 20.dp,
+                    borderWidth = 0.4.dp,
+                    blurRadius = 32.dp,
+                    overlayAlphaBoost = 0.10f,
+                    enableLens = true,
+                )
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

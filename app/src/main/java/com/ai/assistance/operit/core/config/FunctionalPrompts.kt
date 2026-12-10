@@ -5,6 +5,7 @@ import com.ai.assistance.operit.core.avatar.common.state.AvatarMoodTypes
 import com.ai.assistance.operit.data.model.ConversationSummaryConfig
 import com.ai.assistance.operit.data.model.SummarySectionConfig
 import com.ai.assistance.operit.data.model.SummarySectionOverride
+import com.ai.assistance.operit.data.preferences.EfficiencyPreferences
 
 /**
  * A centralized repository for system prompts used across various functional services.
@@ -216,9 +217,64 @@ object FunctionalPrompts {
             prompt = applySummarySectionOverrides(summaryConfig.sectionOverrides, useEnglish)
         }
         val promptWithPreviousSummary = appendPreviousSummary(prompt, previousSummary, useEnglish)
-        return summaryConfig.globalRules?.trim()?.takeIf { it.isNotBlank() }?.let { rules ->
-            "$promptWithPreviousSummary\n\n$rules"
-        } ?: promptWithPreviousSummary
+        val withGlobalRules =
+            summaryConfig.globalRules?.trim()?.takeIf { it.isNotBlank() }?.let { rules ->
+                "$promptWithPreviousSummary\n\n$rules"
+            } ?: promptWithPreviousSummary
+        return if (EfficiencyPreferences.structuredCompaction) {
+            "$withGlobalRules\n\n${structuredRetentionRules(useEnglish)}"
+        } else {
+            withGlobalRules
+        }
+    }
+
+    /**
+     * 结构化保留规则。
+     *
+     * 借鉴 MiniMax Code 的压缩设计：普通总结会把「试过 X 但报错 Y」抹成「做了一些尝试」，
+     * 模型下一轮会重走同一条死路。这段规则强制总结保留可直接复用的命令与已排除的失败路径，
+     * 让压缩后的上下文仍能阻止重复试错。
+     *
+     * 追加在既有分节模板之后，不改动模板结构与用户自定义的 section override。
+     */
+    private fun structuredRetentionRules(useEnglish: Boolean): String {
+        return if (useEnglish) {
+            """
+            [Mandatory retention rules — append these sections to the summary]
+            The summary MUST additionally contain the following sections. Missing any of them is not acceptable.
+
+            ## Reusable commands and paths
+            List commands, file paths and API endpoints that were verified to work, keeping the original arguments verbatim.
+
+            ## Excluded failure paths
+            List approaches that were already tried and failed, with the exact error message. Do NOT compress
+            "tried X and it failed with Y" into "made some attempts" — the failure reason must survive verbatim.
+
+            ## Confirmed conclusions
+            Key facts, completed modifications and current state.
+
+            ## Pending
+            What has not been finished yet.
+            """.trimIndent()
+        } else {
+            """
+            【强制保留规则 —— 总结必须追加以下小节】
+            总结必须额外包含下列小节，缺一不可。
+
+            ## 可直接复用的命令与路径
+            列出已经验证可用的命令、文件路径、API 端点，保留原始参数原文。
+
+            ## 已排除的失败路径
+            列出已经试过但失败的方法，并保留准确报错原文。禁止把「试过 X 但报错 Y」压缩成
+            「做了一些尝试」——失败原因必须原样保留。
+
+            ## 已确认的结论
+            关键事实、已完成的修改、当前状态。
+
+            ## 待办
+            尚未完成的事项。
+            """.trimIndent()
+        }
     }
 
     private fun applySummarySectionOverrides(

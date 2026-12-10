@@ -351,7 +351,11 @@ fun OperitTheme(content: @Composable () -> Unit) {
                     modifier =
                         Modifier
                             .fillMaxSize()
-                            .background(if (darkTheme) Color.Black else Color.White)
+                            // 浅色模式用米白色而非纯白：给液态玻璃留出可见的折射层次，
+                            // 纯白底上模糊与高光几乎看不出差别。
+                            .background(
+                                if (darkTheme) Color.Black else ChatSurfaceCream
+                            )
                             .then(
                                 if (waterGlassState != null) {
                                     Modifier.liquefiable(waterGlassState)

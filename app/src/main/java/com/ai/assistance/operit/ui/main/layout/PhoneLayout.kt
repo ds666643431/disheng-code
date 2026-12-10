@@ -47,6 +47,8 @@ import com.ai.assistance.operit.ui.main.components.DrawerContent
 import com.ai.assistance.operit.ui.main.components.rememberNavigationDrawerAppearance
 import com.ai.assistance.operit.ui.main.screens.GestureStateHolder
 import com.ai.assistance.operit.ui.main.screens.Screen
+import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
+import com.ai.assistance.operit.ui.theme.liquidGlass
 import com.ai.assistance.operit.ui.theme.waterGlass
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -144,6 +146,9 @@ fun PhoneLayout(
         val dragThreshold = 40f
 
         val drawerAppearance = rememberNavigationDrawerAppearance()
+        // 总侧边栏整体液态毛玻璃。waterGlass 与 liquidGlass 互斥，前者开启时让位。
+        val drawerLiquidGlassEnabled =
+                isLiquidGlassSupported() && !drawerAppearance.waterGlassEnabled
         val drawerShape =
                 MaterialTheme.shapes.medium.copy(
                         topEnd = CornerSize(16.dp),
@@ -282,12 +287,27 @@ fun PhoneLayout(
                                                         if (enableNavigationAnimation) 0.07f
                                                         else 0.04f
                                         )
+                                        .liquidGlass(
+                                                enabled = drawerLiquidGlassEnabled,
+                                                shape = drawerShape,
+                                                containerColor = drawerAppearance.containerColor,
+                                                shadowElevation = sidebarElevation,
+                                                borderWidth = 0.4.dp,
+                                                blurRadius = 30.dp,
+                                                overlayAlphaBoost =
+                                                        if (enableNavigationAnimation) 0.10f
+                                                        else 0.06f,
+                                                enableLens = true
+                                        )
                                         .zIndex(2f),
                         shape = drawerShape,
                         color =
-                                if (drawerAppearance.waterGlassEnabled) Color.Transparent
+                                if (drawerAppearance.waterGlassEnabled || drawerLiquidGlassEnabled)
+                                        Color.Transparent
                                 else drawerAppearance.containerColor,
-                        shadowElevation = if (drawerAppearance.waterGlassEnabled) 0.dp else sidebarElevation
+                        shadowElevation =
+                                if (drawerAppearance.waterGlassEnabled || drawerLiquidGlassEnabled) 0.dp
+                                else sidebarElevation
                 ) {
                         DrawerContent(
                                 navItems = navItems,

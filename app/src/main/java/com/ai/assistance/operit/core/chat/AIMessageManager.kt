@@ -80,6 +80,17 @@ internal fun formatDialogueReviewHeader(defaultHeader: String, customTitle: Stri
 @SuppressLint("StaticFieldLeak")
 object AIMessageManager {
     private const val TAG = "AIMessageManager"
+
+    /**
+     * 压缩时保留最新对话的比例。
+     *
+     * 只压缩较早的部分，最新 40% 的对话保持原文，避免刚发生的上下文被摘要抹掉细节。
+     */
+    private const val RECENT_KEEP_RATIO = 0.4
+
+    /** 无论比例如何，至少保留的最新消息条数。 */
+    private const val MIN_RECENT_KEEP = 4
+
     // 聊天总结的消息数量阈值 - 移除硬编码，改用动态设置
     // private const val SUMMARY_CHUNK_SIZE = 4
 
@@ -696,11 +707,23 @@ object AIMessageManager {
         val lastSummaryIndex = messages.indexOfLast { it.sender == "summary" }
         val previousSummary = if (lastSummaryIndex != -1) messages[lastSummaryIndex].content.trim() else null
 
-        val messagesToSummarize = when {
+        // 只压缩较早的部分：最新 RECENT_KEEP_RATIO 比例的对话保持原文，避免刚发生的
+        // 上下文被摘要抹掉细节。上游实现会压缩「上次摘要之后的全部消息」，包括最新几条。
+        val candidates = when {
             lastSummaryIndex == -1 -> messages.filter { it.sender == "user" || it.sender == "ai" }
             else -> messages.subList(lastSummaryIndex + 1, messages.size)
                 .filter { it.sender == "user" || it.sender == "ai" }
         }
+
+        val keepRecentCount =
+            (candidates.size * RECENT_KEEP_RATIO).toInt().coerceAtLeast(MIN_RECENT_KEEP)
+        val messagesToSummarize =
+            if (candidates.size > keepRecentCount) {
+                candidates.subList(0, candidates.size - keepRecentCount)
+            } else {
+                // 消息总量还不足以分出「保留区」时不压缩，交给阈值逻辑下次再判。
+                emptyList()
+            }
 
         if (messagesToSummarize.isEmpty()) {
             AppLogger.d(TAG, "没有新消息需要总结")

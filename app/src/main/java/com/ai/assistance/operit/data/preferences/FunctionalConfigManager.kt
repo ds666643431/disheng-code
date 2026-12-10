@@ -74,6 +74,9 @@ class FunctionalConfigManager(
         // 功能配置映射key
         val FUNCTION_CONFIG_MAPPING = stringPreferencesKey("function_config_mapping")
 
+        // 「全部跟随主模型」开关
+        val FOLLOW_MAIN_MODEL = booleanPreferencesKey("follow_main_model")
+
         // 默认映射值
         const val DEFAULT_CONFIG_ID = "default"
 
@@ -165,14 +168,34 @@ class FunctionalConfigManager(
         }
     }
 
+    /** 「全部跟随主模型」开关：开启后所有功能类型都使用对话中选择的模型。 */
+    val followMainModelFlow: Flow<Boolean> =
+            configDataStore.data.map { preferences ->
+                preferences[FOLLOW_MAIN_MODEL] ?: false
+            }
+
+    suspend fun isFollowMainModel(): Boolean = followMainModelFlow.first()
+
+    suspend fun setFollowMainModel(enabled: Boolean) {
+        configDataStore.edit { preferences ->
+            preferences[FOLLOW_MAIN_MODEL] = enabled
+        }
+    }
+
     // 获取指定功能的配置ID
     suspend fun getConfigIdForFunction(functionType: FunctionType): String {
-        val mapping = functionConfigMappingFlow.first()
-        return mapping[functionType] ?: DEFAULT_CONFIG_ID
+        return getConfigMappingForFunction(functionType).configId
     }
 
     // 获取指定功能的完整配置（包含modelIndex）
     suspend fun getConfigMappingForFunction(functionType: FunctionType): FunctionConfigMapping {
+        // 开启「全部跟随主模型」时，除 CHAT 自身外的所有功能都解析到 CHAT 的配置，
+        // 这样在对话中切换模型后，总结/标题/记忆等会一起跟着走。
+        if (functionType != FunctionType.CHAT && isFollowMainModel()) {
+            val mapping = functionConfigMappingWithIndexFlow.first()
+            return mapping[FunctionType.CHAT]
+                    ?: FunctionConfigMapping(DEFAULT_CONFIG_ID, 0)
+        }
         val mapping = functionConfigMappingWithIndexFlow.first()
         return mapping[functionType] ?: FunctionConfigMapping(DEFAULT_CONFIG_ID, 0)
     }

@@ -9,6 +9,7 @@ import com.ai.assistance.operit.data.model.ToolInvocation
 import com.ai.assistance.operit.data.model.ToolParameter
 import com.ai.assistance.operit.data.model.ToolResult
 import com.ai.assistance.operit.data.model.ToolValidationResult
+import com.ai.assistance.operit.data.preferences.EfficiencyPreferences
 import com.ai.assistance.operit.ui.common.displays.MessageContentParser
 import com.ai.assistance.operit.ui.permissions.ToolPermissionSystem
 import com.ai.assistance.operit.util.stream.splitBy
@@ -404,9 +405,16 @@ class AIToolHandler private constructor(private val context: Context) {
 
         notifyToolExecutionStarted(tool)
         return try {
-            val result = executor.invoke(tool)
-            notifyToolExecutionResult(tool, result)
-            result
+            // 超限结果落盘并只回摘要，避免大输出整块进入模型历史。
+            // 熔断发生在 hook 通知之前，hook 与后续链路看到的都是同一份已熔断结果。
+            val compacted =
+                    if (EfficiencyPreferences.toolResultCompaction) {
+                        ToolResultCompactor.compact(executor.invoke(tool))
+                    } else {
+                        executor.invoke(tool)
+                    }
+            notifyToolExecutionResult(tool, compacted)
+            compacted
         } catch (e: Exception) {
             notifyToolExecutionError(tool, e)
             throw e

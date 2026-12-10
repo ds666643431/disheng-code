@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
+import com.ai.assistance.operit.ui.theme.liquidGlass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -136,17 +138,26 @@ fun CharacterSelectorPanel(
                     .fillMaxWidth()
                     .padding(top = 60.dp, start = 20.dp, end = 20.dp)
             ) {
+                val panelShape = RoundedCornerShape(16.dp)
+                val panelGlassEnabled = isLiquidGlassSupported()
                 Surface(
-                    shape = RoundedCornerShape(16.dp),
+                    shape = panelShape,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(
-                            elevation = 16.dp,
-                            shape = RoundedCornerShape(16.dp),
-                            spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)
+                        .liquidGlass(
+                            enabled = panelGlassEnabled,
+                            shape = panelShape,
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            shadowElevation = 16.dp,
+                            borderWidth = 0.4.dp,
+                            blurRadius = 28.dp,
+                            overlayAlphaBoost = 0.08f,
+                            enableLens = true,
                         )
                         .clickable(enabled = false) {},
-                    color = MaterialTheme.colorScheme.surface
+                    color =
+                        if (panelGlassEnabled) Color.Transparent
+                        else MaterialTheme.colorScheme.surface
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp)

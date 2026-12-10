@@ -151,6 +151,15 @@ import com.ai.assistance.operit.ui.features.chat.components.style.input.common.r
 import com.ai.assistance.operit.ui.features.chat.viewmodel.ChatViewModel
 import com.ai.assistance.operit.ui.floating.FloatingMode
 import com.ai.assistance.operit.ui.permissions.PermissionLevel
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.ui.graphics.TransformOrigin
 import com.ai.assistance.operit.ui.theme.isLiquidGlassSupported
 import com.ai.assistance.operit.ui.theme.isWaterGlassSupported
 import com.ai.assistance.operit.ui.theme.liquidGlass
@@ -1568,24 +1577,58 @@ private fun AgentModelSelectorPopup(
                     ),
             contentAlignment = Alignment.BottomEnd,
         ) {
-            Card(
-                modifier =
-                    Modifier
-                        .padding(bottom = 44.dp, end = 12.dp)
-                        .width(300.dp)
-                        .heightIn(max = 420.dp)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {},
-                        ),
-                shape = RoundedCornerShape(8.dp),
-                colors =
-                    CardDefaults.cardColors(
-                        containerColor = popupContainerColor,
-                    ),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+            // 从按钮位置向外弹出放大，而不是零帧出现在最终位置。
+            // 缩放原点放在右下角，与触发按钮的位置对齐，视觉上像是从按钮里长出来。
+            val enterTransition =
+                fadeIn(tween(durationMillis = 180, easing = FastOutSlowInEasing)) +
+                    scaleIn(
+                        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+                        initialScale = 0.35f,
+                    )
+            val exitTransition =
+                fadeOut(tween(durationMillis = 140, easing = FastOutLinearInEasing)) +
+                    scaleOut(
+                        animationSpec = tween(durationMillis = 160, easing = FastOutLinearInEasing),
+                        targetScale = 0.35f,
+                    )
+
+            AnimatedVisibility(
+                visible = visible,
+                enter = enterTransition,
+                exit = exitTransition,
+                modifier = Modifier.transformOrigin(TransformOrigin(1f, 1f)),
             ) {
+                val popupShape = RoundedCornerShape(16.dp)
+                val popupGlassEnabled = isLiquidGlassSupported()
+                Card(
+                    modifier =
+                        Modifier
+                            .padding(bottom = 44.dp, end = 12.dp)
+                            .width(300.dp)
+                            .heightIn(max = 420.dp)
+                            .liquidGlass(
+                                enabled = popupGlassEnabled,
+                                shape = popupShape,
+                                containerColor = popupContainerColor,
+                                shadowElevation = 14.dp,
+                                borderWidth = 0.4.dp,
+                                blurRadius = 26.dp,
+                                overlayAlphaBoost = 0.08f,
+                                enableLens = true,
+                            )
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {},
+                            ),
+                    shape = popupShape,
+                    colors =
+                        CardDefaults.cardColors(
+                            containerColor =
+                                if (popupGlassEnabled) Color.Transparent else popupContainerColor,
+                        ),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+                ) {
                 Column(
                     modifier =
                         Modifier
@@ -1682,6 +1725,7 @@ private fun AgentModelSelectorPopup(
                                     context.getString(R.string.model_config_desc)
                         },
                     )
+                }
                 }
             }
             infoPopupContent?.let { content ->

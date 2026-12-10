@@ -14,6 +14,7 @@ import com.ai.assistance.operit.api.chat.enhance.MultiServiceManager
 import com.ai.assistance.operit.api.chat.enhance.ToolExecutionManager
 import com.ai.assistance.operit.api.chat.enhance.SubtaskExecutionState
 import com.ai.assistance.operit.api.chat.llmprovider.AIService
+import com.ai.assistance.operit.core.chat.FailedAttemptFilter
 import com.ai.assistance.operit.core.chat.logMessageTiming
 import com.ai.assistance.operit.core.chat.messageTimingNow
 import com.ai.assistance.operit.core.chat.hooks.PromptHookContext
@@ -41,6 +42,7 @@ import com.ai.assistance.operit.data.model.ModelParameter
 import com.ai.assistance.operit.data.model.AITool
 import com.ai.assistance.operit.data.model.ConversationSummaryConfig
 import com.ai.assistance.operit.data.preferences.ApiPreferences
+import com.ai.assistance.operit.data.preferences.EfficiencyPreferences
 import com.ai.assistance.operit.data.preferences.ExternalHttpApiPreferences
 import com.ai.assistance.operit.data.preferences.WakeWordPreferences
 import com.ai.assistance.operit.util.stream.MutableSharedStream
@@ -785,22 +787,31 @@ class EnhancedAIService private constructor(private val context: Context) {
         originalCurrentMessage: String,
         finalizedCurrentMessage: String
     ): List<PromptTurn> {
+        // 失败 attempt 在此统一剔除：空回复、标记失败的 turn、以及失去配对的工具调用链
+        // 都不应进入模型历史，否则会占用上下文并让模型重复看到无效内容。
+        val effectiveHistory =
+            if (EfficiencyPreferences.failedAttemptFilter) {
+                FailedAttemptFilter.filterForModelHistory(preparedHistory)
+            } else {
+                preparedHistory
+            }
+
         if (finalizedCurrentMessage.isBlank()) {
-            return preparedHistory
+            return effectiveHistory
         }
 
-        val lastTurn = preparedHistory.lastOrNull()
+        val lastTurn = effectiveHistory.lastOrNull()
         return when {
             lastTurn?.kind == PromptTurnKind.USER &&
                 lastTurn.content == finalizedCurrentMessage -> {
-                preparedHistory
+                effectiveHistory
             }
             lastTurn?.kind == PromptTurnKind.USER &&
                 lastTurn.content == originalCurrentMessage -> {
-                preparedHistory.dropLast(1) + lastTurn.copy(content = finalizedCurrentMessage)
+                effectiveHistory.dropLast(1) + lastTurn.copy(content = finalizedCurrentMessage)
             }
             else -> {
-                preparedHistory.appendUserTurnIfMissing(finalizedCurrentMessage)
+                effectiveHistory.appendUserTurnIfMissing(finalizedCurrentMessage)
             }
         }
     }
@@ -924,6 +935,9 @@ class EnhancedAIService private constructor(private val context: Context) {
                         current.kind == PromptTurnKind.USER &&
                         previous.toolName == current.toolName
                 }
+
+            // 记录本次请求的上下文构成，供统计面板画分布条。
+            ContextCompositionTracker.update(requestHistory, availableTools)
 
             estimatePreparedRequestWindow(
                 serviceForFunction = serviceForFunction,
@@ -1165,6 +1179,10 @@ class EnhancedAIService private constructor(private val context: Context) {
                         }
                     execContext.conversationHistory.clear()
                     execContext.conversationHistory.addAll(requestHistory)
+
+                    // 记录本次请求的上下文构成，供统计面板画分布条。
+                    ContextCompositionTracker.update(requestHistory, availableTools)
+
                     AppLogger.d(
                         TAG,
                         "sendMessage requestHistory turns=${requestHistory.size} original=${ChatTrace.describe(message)} finalized=${ChatTrace.describe(finalProcessedInput)} lastUser=${ChatTrace.describe(requestHistory.lastOrNull { it.kind == PromptTurnKind.USER }?.content.orEmpty())}"
@@ -1193,6 +1211,7 @@ class EnhancedAIService private constructor(private val context: Context) {
                                         currentRequestOutputTokenCount = output.coerceAtLeast(0)
                                         currentRequestCachedInputTokenCount = cachedInput.coerceAtLeast(0)
                                         _perRequestTokenCounts.value = Pair(input, output)
+                                        ContextCompositionTracker.recordCacheUsage(input, cachedInput)
                                     },
                                      onNonFatalError = onNonFatalError,
                             )
@@ -2464,6 +2483,7 @@ class EnhancedAIService private constructor(private val context: Context) {
                                     currentRequestOutputTokenCount = output.coerceAtLeast(0)
                                     currentRequestCachedInputTokenCount = cachedInput.coerceAtLeast(0)
                                     _perRequestTokenCounts.value = Pair(input, output)
+                                    ContextCompositionTracker.recordCacheUsage(input, cachedInput)
                                 },
                                  onNonFatalError = onNonFatalError,
                         )

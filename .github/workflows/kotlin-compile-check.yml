@@ -1,0 +1,116 @@
+name: Kotlin Compile Check
+
+# 只做编译验证：不打包、不跑测试、不构建前端资源。
+# 目的是把 Kotlin 语法与引用错误尽早抓出来，而不是产出可发布 APK。
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**/*.kt'
+      - 'app/**/*.xml'
+      - 'app/build.gradle.kts'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - '.github/workflows/kotlin-compile-check.yml'
+
+concurrency:
+  group: kotlin-compile-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: '21'
+  ANDROID_API_LEVEL: '34'
+
+jobs:
+  compile:
+    name: Compile Kotlin
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --install \
+            "platform-tools" \
+            "platforms;android-34" \
+            "platforms;android-36" \
+            "build-tools;34.0.0" \
+            "build-tools;35.0.0" \
+            "ndk;25.1.8937393" \
+            "cmake;3.22.1"
+
+      - name: Point Gradle to SDK
+        shell: bash
+        run: echo "sdk.dir=$ANDROID_HOME" > local.properties
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: Compile debug Kotlin
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          # 只编译 Kotlin，不做资源合并/打包/单测，最快暴露语法与引用错误
+          ./gradlew :app:compileDebugKotlin \
+            --stacktrace \
+            --no-daemon \
+            --continue 2>&1 | tee compile.log
+
+      - name: Extract compile errors
+        if: always()
+        shell: bash
+        run: |
+          echo "===== KOTLIN ERRORS ====="
+          grep -E "^e: |error:" compile.log | head -200 || echo "(no error lines matched)"
+          echo
+          echo "===== SUMMARY ====="
+          grep -cE "^e: " compile.log || true
+
+      - name: Upload compile log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-compile-log-${{ github.run_number }}
+          path: compile.log
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Upload build reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kotlin-compile-reports-${{ github.run_number }}
+          path: |
+            app/build/reports/**
+            build/reports/**
+          if-no-files-found: warn
+          retention-days: 7

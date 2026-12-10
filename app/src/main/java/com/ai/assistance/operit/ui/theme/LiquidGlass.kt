@@ -24,6 +24,13 @@ import com.kyant.backdrop.shadow.Shadow
 
 val LocalLiquidGlassBackdrop = compositionLocalOf<Backdrop?> { null }
 
+/**
+ * 主会话底色：米白。
+ *
+ * 不用纯白，因为液态玻璃的折射与高光需要底色留出层次，纯白底上几乎看不出效果。
+ */
+val ChatSurfaceCream = Color(0xFFF7F4EC)
+
 private const val LiquidGlassMinApi = Build.VERSION_CODES.TIRAMISU
 
 fun isLiquidGlassSupported(): Boolean = Build.VERSION.SDK_INT >= LiquidGlassMinApi

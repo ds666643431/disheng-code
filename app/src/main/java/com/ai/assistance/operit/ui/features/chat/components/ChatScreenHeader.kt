@@ -169,9 +169,8 @@ fun ChatScreenHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // 统计信息
+            // 统计信息：液态玻璃圆环 + 弹出式面板（分布条 / 缓存命中率 / 主动压缩）
             val maxWindowSize = (maxWindowSizeInK * 1024).toLong().coerceAtLeast(0L)
-            val totalTokenCount = inputTokenCount + outputTokenCount
             val contextUsagePercentage =
                     if (maxWindowSize > 0) {
                         ((currentWindowSize.toDouble() / maxWindowSize.toDouble()) * 100.0)
@@ -181,114 +180,35 @@ fun ChatScreenHeader(
                         0f
                     }
 
-            // 使用一个状态来跟踪是否显示详细信息
-            val (showDetailedStats, setShowDetailedStats) = remember { mutableStateOf(false) }
+            var showStatsPanel by remember { mutableStateOf(false) }
+            val isSummarizing by actualViewModel.isSummarizing.collectAsState()
 
             Box {
-                // 主要显示（圆环进度）
-                val progress = (contextUsagePercentage / 100f).coerceIn(0f, 1f)
-                val animatedProgress by animateFloatAsState(targetValue = progress, label = "TokenProgressAnimation")
-                val progressColor = when {
-                    contextUsagePercentage > 90 -> MaterialTheme.colorScheme.error
-                    contextUsagePercentage > 75 -> MaterialTheme.colorScheme.tertiary
-                    else -> MaterialTheme.colorScheme.primary
-                }
+                ContextStatsTrigger(
+                        usagePercentage = contextUsagePercentage,
+                        onClick = { showStatsPanel = !showStatsPanel }
+                )
 
-                Box(
-                    modifier = Modifier
-                        .clickable { setShowDetailedStats(!showDetailedStats) }
-                        .size(32.dp)
-                        .padding(3.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(
-                        progress = animatedProgress,
-                        modifier = Modifier.fillMaxSize(),
-                        color = progressColor,
-                        strokeWidth = 3.dp,
-                        trackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
-                    )
-                    Text(
-                        text = "${contextUsagePercentage.toInt()}",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = progressColor
-                    )
-                }
-
-                // 简化的下拉框
                 DropdownMenu(
-                        expanded = showDetailedStats,
-                        onDismissRequest = { setShowDetailedStats(false) },
-                        modifier =
-                                Modifier.width(IntrinsicSize.Min)
-                                        .background(MaterialTheme.colorScheme.surface)
+                        expanded = showStatsPanel,
+                        onDismissRequest = { showStatsPanel = false },
+                        modifier = Modifier.width(300.dp).background(Color.Transparent)
                 ) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.context_window, currentWindowSize)) },
-                        onClick = {},
-                        enabled = false
-                    )
-                    
-                    DropdownMenuItem(
-                            text = { Text(stringResource(R.string.input_tokens, inputTokenCount)) },
-                            onClick = {},
-                            enabled = false
-                    )
-                    DropdownMenuItem(
-                            text = {
-                                Text(stringResource(R.string.output_tokens, outputTokenCount))
+                    ContextStatsPanel(
+                            currentWindowSize = currentWindowSize,
+                            maxWindowSize = maxWindowSize,
+                            inputTokens = inputTokenCount,
+                            outputTokens = outputTokenCount,
+                            isSummarizing = isSummarizing,
+                            onSummarize = {
+                                actualViewModel.manuallySummarizeConversation()
+                                showStatsPanel = false
                             },
-                            onClick = {},
-                            enabled = false
+                            onDismiss = { showStatsPanel = false }
                     )
-                    DropdownMenuItem(
-                            text = {
-                                Text(
-                                        stringResource(R.string.total_tokens, totalTokenCount),
-                                        style =
-                                                MaterialTheme.typography.bodyMedium.copy(
-                                                        fontWeight =
-                                                                androidx.compose.ui.text.font
-                                                                        .FontWeight.Bold
-                                                ),
-                                        color = MaterialTheme.colorScheme.primary
-                                )
-                            },
-                            onClick = {},
-                            enabled = false
-                    )
-                    
                 }
             }
         }
     }
 }
 
-@Composable
-fun StatItem(label: String, value: String, isHighlighted: Boolean = false) {
-    Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-    ) {
-        Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-        )
-        Text(
-                text = value,
-                style =
-                        MaterialTheme.typography.labelMedium.copy(
-                                fontWeight =
-                                        if (isHighlighted)
-                                                androidx.compose.ui.text.font.FontWeight.Bold
-                                        else androidx.compose.ui.text.font.FontWeight.Normal
-                        ),
-                color =
-                        if (isHighlighted) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurface
-        )
-    }
-}

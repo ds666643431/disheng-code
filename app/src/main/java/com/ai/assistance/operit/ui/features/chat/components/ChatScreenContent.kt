@@ -83,6 +83,8 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.ai.assistance.operit.R
 import com.ai.assistance.operit.ui.common.markdown.markdownToPlainTextForCopy
+import com.ai.assistance.operit.ui.features.chat.components.subagent.SubAgentCapsule
+import com.ai.assistance.operit.ui.features.chat.components.subagent.SubAgentPanel
 import com.ai.assistance.operit.ui.features.chat.components.MessageEditor
 import com.ai.assistance.operit.ui.main.screens.GestureStateHolder
 import com.ai.assistance.operit.util.LatexMathMlConverter
@@ -1275,5 +1277,30 @@ fun ChatHistorySelectorPanel(
                 },
                 activePrompt = activePrompt
         )
+
+        // 子代理胶囊：放在右上角，但必须让开 header 最右侧的上下文统计圆环
+        // （ChatScreenHeader 的 Row 末尾，32dp + 16dp 水平内边距），否则会压在它上面。
+        var subAgentPanelExpanded by remember { mutableStateOf(false) }
+
+        SubAgentCapsule(
+                modifier =
+                        Modifier.align(Alignment.TopEnd)
+                                .padding(top = 10.dp, end = 60.dp),
+                onClick = { subAgentPanelExpanded = true }
+        )
+
+        // 半屏面板：占据主会话一半高度，液态玻璃背景。
+        if (subAgentPanelExpanded) {
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                val panelHeight = maxHeight * 0.5f
+                SubAgentPanel(
+                        modifier =
+                                Modifier.align(Alignment.BottomCenter)
+                                        .fillMaxWidth()
+                                        .height(panelHeight),
+                        onClose = { subAgentPanelExpanded = false }
+                )
+            }
+        }
     }
 }

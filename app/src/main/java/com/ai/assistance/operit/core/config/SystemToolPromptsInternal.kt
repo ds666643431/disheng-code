@@ -13,6 +13,80 @@ object SystemToolPromptsInternal {
                 tools =
                     listOf(
                         ToolPrompt(
+                            name = "ask_user",
+                            description = "Ask the user a question and wait for their answer. Supports preset options plus free-form input.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "question",
+                                        type = "string",
+                                        description = "the question to ask",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "options",
+                                        type = "string",
+                                        description = "optional preset options. JSON array: [{\"label\":\"A\",\"description\":\"...\"}] or newline-separated lines with '|' separating label from description",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "allow_multiple",
+                                        type = "boolean",
+                                        description = "whether multiple options may be selected; default false",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "allow_custom_input",
+                                        type = "boolean",
+                                        description = "whether the user may type a free-form answer; default true",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "placeholder",
+                                        type = "string",
+                                        description = "placeholder text for the custom input field",
+                                        required = false
+                                    )
+                                ),
+                            details = """
+  - **When to use**: the user must choose between concrete alternatives, a key parameter genuinely cannot be inferred from context, or a high-risk action needs explicit confirmation.
+  - **When not to use**: anything inferable from context, small talk, or something the user already answered.
+  - **Do not** use this to hand work back to the user. Ask only when their decision changes what you do next.
+  - The answer arrives as a tool result. Continue from it without repeating the question.
+""".trimIndent()
+                        ),
+                        ToolPrompt(
+                            name = "spawn_subagent",
+                            description = "Delegate an independent subtask to a subagent running in an isolated context; only the conclusion comes back.",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "task",
+                                        type = "string",
+                                        description = "the subtask to delegate, including the goal and how to judge success",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "role",
+                                        type = "string",
+                                        description = "optional role framing, e.g. 'code reviewer' or 'research assistant'",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "expected_output",
+                                        type = "string",
+                                        description = "optional description of the expected output shape",
+                                        required = false
+                                    )
+                                ),
+                            details = """
+  - **Why use it**: a subtask that reads many files or runs many tools floods the current context with intermediate results. Delegating keeps those steps isolated; only the conclusion returns.
+  - **When to use**: large searches, batch reads, cross-file comparison where you only need the verdict; or several mutually independent lines of investigation.
+  - **When not to use**: one or two simple steps; tasks needing user decisions mid-way (the subagent cannot ask the user); tasks where you must inspect the intermediate steps.
+  - **The subagent has full tool access but cannot ask the user.** Give it a self-contained task with a clear success criterion.
+""".trimIndent()
+                        ),
+                        ToolPrompt(
                             name = "execute_shell",
                             description = "Execute a device shell command.",
                             parametersStructured =
@@ -3010,6 +3084,80 @@ object SystemToolPromptsInternal {
                 categoryName = "内部工具",
                 tools =
                     listOf(
+                        ToolPrompt(
+                            name = "ask_user",
+                            description = "向用户提问并等待回答，支持预设选项与自由输入。",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "question",
+                                        type = "string",
+                                        description = "要问的问题",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "options",
+                                        type = "string",
+                                        description = "可选，预设选项。JSON 数组：[{\"label\":\"选项A\",\"description\":\"说明\"}]；也可换行分隔，每行一个选项，用 | 分隔说明",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "allow_multiple",
+                                        type = "boolean",
+                                        description = "可选，是否允许多选，默认 false",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "allow_custom_input",
+                                        type = "boolean",
+                                        description = "可选，是否允许用户自由输入，默认 true",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "placeholder",
+                                        type = "string",
+                                        description = "可选，自定义输入框的占位提示",
+                                        required = false
+                                    )
+                                ),
+                            details = """
+  - **何时使用**：需要用户在多个具体方案间做选择；关键参数确实无法从上下文推断；高风险操作需要用户明确确认。
+  - **何时不用**：能从上下文推断的；寒暄闲聊；用户已经明确回答过的问题。
+  - **不要**用它把活推回给用户。只在用户的决定会改变你下一步动作时才问。
+  - 答复会作为工具结果返回给你，直接据此继续，不要重复问题。
+""".trimIndent()
+                        ),
+                        ToolPrompt(
+                            name = "spawn_subagent",
+                            description = "把独立子任务派给在隔离上下文中运行的子代理，只带回结论。",
+                            parametersStructured =
+                                listOf(
+                                    ToolParameterSchema(
+                                        name = "task",
+                                        type = "string",
+                                        description = "要派发的子任务，写清目标与判定标准",
+                                        required = true
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "role",
+                                        type = "string",
+                                        description = "可选，角色定位，例如「代码审查者」「资料检索员」",
+                                        required = false
+                                    ),
+                                    ToolParameterSchema(
+                                        name = "expected_output",
+                                        type = "string",
+                                        description = "可选，期望的输出形态",
+                                        required = false
+                                    )
+                                ),
+                            details = """
+  - **为什么用**：需要读很多文件、跑很多次工具的子任务会把中间结果灌满当前上下文。派给子代理后这些步骤在隔离上下文里发生，当前对话只收到结论。
+  - **何时使用**：大规模搜索、批量读取、跨文件比对且只需要结论；或几条互不依赖的线索并行推进。
+  - **何时不用**：一两步就能完成的；需要用户中途决策的（子代理无法向用户提问）；需要看到中间过程才能判断的。
+  - **子代理有完整工具能力，但不能向用户提问。** 交给它一个自包含、判定标准明确的任务。
+""".trimIndent()
+                        ),
                         ToolPrompt(
                             name = "execute_shell",
                             description = "执行设备 Shell 命令。",

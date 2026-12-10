@@ -1046,7 +1046,7 @@ class JsEngine(private val context: Context) {
         }
     }
 
-    internal fun executeScriptCode(
+    fun executeScriptCode(
             script: String,
             params: Map<String, Any?> = emptyMap(),
             envOverrides: Map<String, String> = emptyMap(),

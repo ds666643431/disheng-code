@@ -67,6 +67,10 @@ fun FunctionalConfigScreen(
     val configMappingWithIndex =
             functionalConfigManager.functionConfigMappingWithIndexFlow.collectAsState(initial = emptyMap())
 
+    // 「全部跟随主模型」开关
+    val followMainModel =
+            functionalConfigManager.followMainModelFlow.collectAsState(initial = false)
+
     // 配置摘要列表
     var configSummaries by remember { mutableStateOf<List<ModelConfigSummary>>(emptyList()) }
 
@@ -94,6 +98,53 @@ fun FunctionalConfigScreen(
                                     .padding(paddingValues)
                                     .padding(horizontal = 16.dp)
             ) {
+                item {
+                    // 「全部跟随主模型」开关
+                    Card(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            colors =
+                                    CardDefaults.cardColors(
+                                            containerColor =
+                                                    if (followMainModel.value)
+                                                            MaterialTheme.colorScheme.primaryContainer
+                                                                    .copy(alpha = 0.55f)
+                                                    else
+                                                            MaterialTheme.colorScheme.surfaceVariant
+                                                                    .copy(alpha = 0.7f)
+                                    )
+                    ) {
+                        Row(
+                                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                        text = "全部跟随主模型",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                        text =
+                                                "开启后，上下文总结、标题生成、记忆更新等功能全部使用对话中选择的模型，不再单独配置。",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Switch(
+                                    checked = followMainModel.value,
+                                    onCheckedChange = { enabled ->
+                                        scope.launch {
+                                            functionalConfigManager.setFollowMainModel(enabled)
+                                        }
+                                    }
+                            )
+                        }
+                    }
+                }
+
                 item {
                     Card(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),

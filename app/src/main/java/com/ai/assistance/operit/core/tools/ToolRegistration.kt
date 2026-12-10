@@ -6,8 +6,12 @@ import com.ai.assistance.operit.api.chat.enhance.ToolExecutionManager
 import com.ai.assistance.operit.core.tools.climode.CliToolModeSupport
 import com.ai.assistance.operit.core.tools.climode.ToolExposureMode
 import com.ai.assistance.operit.core.tools.defaultTool.ToolGetter
+import com.ai.assistance.operit.core.tools.interaction.AskUserToolExecutor
+import com.ai.assistance.operit.core.tools.ptc.PtcToolExecutor
+import com.ai.assistance.operit.core.tools.subagent.SubAgentToolExecutor
 import com.ai.assistance.operit.data.model.AITool
 import com.ai.assistance.operit.data.model.ToolParameter
+import com.ai.assistance.operit.data.preferences.EfficiencyPreferences
 import com.ai.assistance.operit.data.model.ToolResult
 import com.ai.assistance.operit.data.preferences.CharacterCardToolAccessResolver
 import com.ai.assistance.operit.data.preferences.ResolvedCharacterCardToolAccess
@@ -1335,6 +1339,33 @@ fun registerAllTools(handler: AIToolHandler, context: Context) {
             name = "browser_run_code",
             descriptionGenerator = { "Run Playwright-like browser code" },
             executor = { tool -> ToolGetter.getBrowserSessionTools(context).invoke(tool) }
+    )
+
+    // PTC 沙盒工具编排：模型写 JS 一次性编排多个工具，只把结论带回上下文。
+    // 默认关闭，需在 EfficiencyPreferences.ptcEnabled 手动开启。
+    if (EfficiencyPreferences.ptcEnabled) {
+        val ptcExecutor = PtcToolExecutor(context)
+        handler.registerTool(
+                name = PtcToolExecutor.TOOL_NAME,
+                descriptionGenerator = { ptcExecutor.describe() },
+                executor = ptcExecutor
+        )
+    }
+
+    // 原生交互式提问：模型发起提问，界面弹选项，用户可点选或自由输入。
+    val askUserExecutor = AskUserToolExecutor(context)
+    handler.registerTool(
+            name = AskUserToolExecutor.TOOL_NAME,
+            descriptionGenerator = { askUserExecutor.describe() },
+            executor = askUserExecutor
+    )
+
+    // 原生子代理：主 AI 把独立子任务派给子代理，只带回结论。
+    val subAgentExecutor = SubAgentToolExecutor(context)
+    handler.registerTool(
+            name = SubAgentToolExecutor.TOOL_NAME,
+            descriptionGenerator = { subAgentExecutor.describe() },
+            executor = subAgentExecutor
     )
 
     handler.registerTool(
