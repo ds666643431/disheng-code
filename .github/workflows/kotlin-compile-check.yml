@@ -17,8 +17,9 @@ on:
       - '.github/workflows/kotlin-compile-check.yml'
 
 concurrency:
+  # 不要 cancel-in-progress：全量 Kotlin 编译要 40 分钟以上，
+  # 连续推送会把自己顶掉，白等一轮。
   group: kotlin-compile-${{ github.ref }}
-  cancel-in-progress: true
 
 permissions:
   contents: read
