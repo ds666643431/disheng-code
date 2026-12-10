@@ -13,6 +13,7 @@ on:
       - 'app/build.gradle.kts'
       - 'build.gradle.kts'
       - 'settings.gradle.kts'
+      - 'ci/script/ci_stub_ffmpeg_aar.py'
       - '.github/workflows/kotlin-compile-check.yml'
 
 concurrency:
