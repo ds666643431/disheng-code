@@ -167,9 +167,12 @@ jobs:
 
       - name: Assemble debug APK
         shell: bash
+        timeout-minutes: 180
         env:
-          # 1448 个 Kotlin 文件，默认堆不够会频繁 GC。runner 有 16G 内存。
-          GRADLE_OPTS: '-Xmx12g -XX:MaxMetaspaceSize=2g -XX:+UseParallelGC'
+          # runner 标准配置是 16G 内存。Gradle 12G + Kotlin daemon 6G 会超配额，
+          # 上一轮就是这样被杀掉的（job 卡在 in_progress 直接终止）。
+          # 这里压到 Gradle 6G + Kotlin 3G，留足给系统与 native 编译。
+          GRADLE_OPTS: '-Xmx6g -XX:MaxMetaspaceSize=1536m -XX:+UseParallelGC'
         run: |
           set -euo pipefail
           chmod +x ./gradlew
