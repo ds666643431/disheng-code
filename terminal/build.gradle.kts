@@ -19,14 +19,19 @@ android {
         ndk {
             abiFilters += listOf("arm64-v8a")
         }
+        externalNativeBuild {
+            cmake {
+                // 限制 ninja 并发：CI runner 实测 2 核 / 7.9G 内存，
+                // 默认按核数并行会在编译重模板单元时触发内存峰值。
+                arguments += listOf("-DCMAKE_BUILD_PARALLEL_LEVEL=2")
+            }
+        }
     }
 
     externalNativeBuild {
         cmake {
             path = file("src/main/jni/CMakeLists.txt")
             version = "3.22.1"
-            // 限制 ninja 并发：CI runner 2 核 7.9G。
-            arguments += listOf("-DCMAKE_BUILD_PARALLEL_LEVEL=2")
         }
     }
 
