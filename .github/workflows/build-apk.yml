@@ -203,17 +203,6 @@ jobs:
             dmesg 2>/dev/null | grep -i 'killed process' | tail -5 || echo '(dmesg unavailable)'
           fi
           exit "$RC"
-
-      - name: Report cache effectiveness
-        if: always()
-        shell: bash
-        run: |
-          echo "===== BUILD CACHE ====="
-          grep -E 'Tasks from cache|up-to-date|FROM-CACHE' assemble.log | head -20 || echo "(none)"
-          echo
-          echo "===== TASK COUNT ====="
-          grep -c '^> Task ' assemble.log || true
-
       - name: Extract compile errors
         if: always()
         shell: bash
