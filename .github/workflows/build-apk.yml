@@ -81,6 +81,17 @@ jobs:
         shell: bash
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
+      # CMake 依赖源码缓存：llama / mnn / mmd 等模块的 CMake 构建要编译
+      # 大量第三方 C++ 源码。这些源码放在 .cxx/operit_deps 下，跨 run 不变，
+      # 缓存后能省掉下载与解压。这是 CMake 阶段最有效的加速手段。
+      - name: Restore Android CMake source cache
+        uses: actions/cache@v4
+        with:
+          path: '**/.cxx/operit_deps/*-src'
+          key: android-cmake-sources-${{ runner.os }}-arm64-v8a-ndk-${{ env.ANDROID_NDK_VERSION }}-cmake-${{ env.ANDROID_CMAKE_VERSION }}-${{ hashFiles('cmake/**', '**/CMakeLists.txt', '**/*.cmake', 'app/build.gradle.kts', 'gradle.properties') }}
+          restore-keys: |
+            android-cmake-sources-${{ runner.os }}-arm64-v8a-
+
       - name: Cache Gradle dependencies
         uses: actions/cache@v4
         with:
@@ -169,22 +180,21 @@ jobs:
         shell: bash
         timeout-minutes: 180
         env:
-          # runner 标准配置是 16G 内存。Gradle 12G + Kotlin daemon 6G 会超配额，
-          # 上一轮就是这样被杀掉的（job 卡在 in_progress 直接终止）。
-          # 这里压到 Gradle 6G + Kotlin 3G，留足给系统与 native 编译。
-          GRADLE_OPTS: '-Xmx6g -XX:MaxMetaspaceSize=1536m -XX:+UseParallelGC'
+          # 关键：用 --no-daemon。
+          # daemon 常驻 JVM 会和 CMake 的子进程抢内存，runner 16G 被撑爆后
+          # 直接 SIGTERM（exit 143）。参考仓库 operit-multiagent-build 两次成功
+          # 构建都用 --no-daemon。
+          GRADLE_OPTS: '-Xmx4g -XX:MaxMetaspaceSize=1g'
         run: |
           set -euo pipefail
           chmod +x ./gradlew
+          # --max-workers=2：CMake native 编译本身已经多线程，
+          # Gradle 再并行会叠加内存峰值。
           ./gradlew :app:assembleDebug \
             --build-cache \
-            --parallel \
-            --stacktrace 2>&1 | tee assemble.log
-
-      - name: Stop Gradle daemon
-        if: always()
-        shell: bash
-        run: ./gradlew --stop || true
+            --max-workers=2 \
+            --stacktrace \
+            --no-daemon 2>&1 | tee assemble.log
 
       - name: Report cache effectiveness
         if: always()
