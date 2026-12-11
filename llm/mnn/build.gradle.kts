@@ -26,6 +26,7 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags += listOf("-std=c++17", "-fno-emulated-tls")
+                arguments += listOf("-DCMAKE_BUILD_PARALLEL_LEVEL=2")
                 arguments += listOf(
                     "-DANDROID_STL=c++_static",
                     "-DANDROID_PLATFORM=android-26",
