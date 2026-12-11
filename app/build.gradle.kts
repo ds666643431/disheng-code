@@ -413,6 +413,9 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags("-std=c++17")
+                // 限制 ninja 并发构建数：stdio 内存只有 ~4G 可用时，
+                // ninja 默认按 CPU 核数（4）并行编译多个重模板单元会瞬时拉爆内存。
+                arguments += listOf("-DCMAKE_BUILD_PARALLEL_LEVEL=2")
             }
         }
 

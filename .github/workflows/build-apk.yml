@@ -192,9 +192,13 @@ jobs:
           # 不用 set -e：需要拿到 Gradle 真实退出码并在失败时回显日志，
           # 否则 runner 被强杀时日志 artifact 上传失败（blob 404），看不到死因。
           set +e
+          echo "===== MEMORY BEFORE BUILD ====="
+          free -m || true
+          nproc || true
           chmod +x ./gradlew
           ./gradlew :app:assembleClone \
             --build-cache \
+            --max-workers=2 \
             --stacktrace \
             --no-daemon 2>&1 | tee assemble.log
           RC=${PIPESTATUS[0]}
