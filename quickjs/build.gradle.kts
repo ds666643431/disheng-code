@@ -15,6 +15,7 @@ android {
         externalNativeBuild {
             cmake {
                 cppFlags("-std=c++17")
+                arguments += listOf("-DCMAKE_BUILD_PARALLEL_LEVEL=2")
             }
         }
 
