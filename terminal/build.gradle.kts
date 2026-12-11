@@ -25,6 +25,8 @@ android {
         cmake {
             path = file("src/main/jni/CMakeLists.txt")
             version = "3.22.1"
+            // 限制 ninja 并发：CI runner 2 核 7.9G。
+            arguments += listOf("-DCMAKE_BUILD_PARALLEL_LEVEL=2")
         }
     }
 
