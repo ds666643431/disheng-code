@@ -176,7 +176,7 @@ jobs:
           npm run build:examples:github
           python3 tools/example_packages/sync_example_packages.py --no-hot-reload
 
-      - name: Assemble debug APK
+      - name: Assemble APK
         shell: bash
         timeout-minutes: 180
         env:
@@ -188,9 +188,12 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x ./gradlew
+          # 用 assembleClone 而非 assembleDebug：
+          # clone 变体 initWith(debug)，功能与 debug 完全一致，只是包名多 .clone
+          # 后缀、应用名是 Operit Clone。上游 CI 用的就是它。
           # --max-workers=2：CMake native 编译本身已经多线程，
           # Gradle 再并行会叠加内存峰值。
-          ./gradlew :app:assembleDebug \
+          ./gradlew :app:assembleClone \
             --build-cache \
             --max-workers=2 \
             --stacktrace \
@@ -220,8 +223,11 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: disheng-code-debug-apk-${{ github.run_number }}
-          path: app/build/outputs/apk/debug/*.apk
+          name: disheng-code-apk-${{ github.run_number }}
+          # clone 变体的产物在 apk/clone/ 下。同时兜底匹配 debug，便于以后切回。
+          path: |
+            app/build/outputs/apk/clone/*.apk
+            app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 30
 
