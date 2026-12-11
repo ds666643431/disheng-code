@@ -23,6 +23,9 @@ android {
         externalNativeBuild {
             cmake {
                 arguments += listOf("-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
+                // 限制 ninja 并发：CI runner 只有 2 核 7.9G，
+                // 默认按核数并行会在重模板单元瞬时拉爆内存。
+                arguments += listOf("-DCMAKE_BUILD_PARALLEL_LEVEL=2")
             }
         }
     }
