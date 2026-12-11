@@ -81,6 +81,29 @@ jobs:
         shell: bash
         run: echo "sdk.dir=$ANDROID_HOME" > local.properties
 
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/caches/jars-9
+            ~/.gradle/wrapper
+          key: gradle-deps-${{ runner.os }}-${{ hashFiles('gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            gradle-deps-${{ runner.os }}-
+
+      # 构建缓存是这次打包能否跑完的关键。
+      # app 模块 1448 个 Kotlin 文件，冷编译要 40 分钟以上，上次就是被 runner 掐断。
+      # 命中缓存后只编译改动部分。cache-from 允许跨 commit 复用，key 里带 commit
+      # 是为了每次成功后存一份快照。
+      - name: Restore Gradle build cache
+        uses: actions/cache@v4
+        with:
+          path: .gradle/build-cache
+          key: gradle-build-cache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            gradle-build-cache-${{ runner.os }}-
+
       - name: Download ffmpeg-kit AAR
         shell: bash
         run: |
@@ -144,10 +167,31 @@ jobs:
 
       - name: Assemble debug APK
         shell: bash
+        env:
+          # 1448 个 Kotlin 文件，默认堆不够会频繁 GC。runner 有 16G 内存。
+          GRADLE_OPTS: '-Xmx12g -XX:MaxMetaspaceSize=2g -XX:+UseParallelGC'
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew :app:assembleDebug --stacktrace --no-daemon 2>&1 | tee assemble.log
+          ./gradlew :app:assembleDebug \
+            --build-cache \
+            --parallel \
+            --stacktrace 2>&1 | tee assemble.log
+
+      - name: Stop Gradle daemon
+        if: always()
+        shell: bash
+        run: ./gradlew --stop || true
+
+      - name: Report cache effectiveness
+        if: always()
+        shell: bash
+        run: |
+          echo "===== BUILD CACHE ====="
+          grep -E 'Tasks from cache|up-to-date|FROM-CACHE' assemble.log | head -20 || echo "(none)"
+          echo
+          echo "===== TASK COUNT ====="
+          grep -c '^> Task ' assemble.log || true
 
       - name: Extract compile errors
         if: always()
