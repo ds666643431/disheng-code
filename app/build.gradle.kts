@@ -435,7 +435,8 @@ android {
         debug {
             applicationIdSuffix = ".debug"
             signingConfig = signingConfigs.getByName("debug")
-            resValue("string", "app_name", "Operit Debug")
+            // 应用名跟随 strings.xml 的「帝盛code」，不再覆盖成 Operit Debug。
+            // 保留 debug 后缀仅用于包名隔离（可与正式版共存安装）。
         }
         create("clone") {
             initWith(getByName("debug"))
@@ -444,7 +445,7 @@ android {
                 signingConfig = releaseSigningConfig
             }
             matchingFallbacks += listOf("debug")
-            resValue("string", "app_name", "Operit Clone")
+            // 同理：不覆盖 app_name，保持「帝盛code」。
         }
         create("nightly") {
             isMinifyEnabled = false
