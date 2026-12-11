@@ -178,26 +178,15 @@ jobs:
 
       - name: Assemble APK
         shell: bash
-        timeout-minutes: 180
-        env:
-          # 关键：用 --no-daemon。
-          # daemon 常驻 JVM 会和 CMake 的子进程抢内存，runner 16G 被撑爆后
-          # 直接 SIGTERM（exit 143）。参考仓库 operit-multiagent-build 两次成功
-          # 构建都用 --no-daemon。
-          GRADLE_OPTS: '-Xmx4g -XX:MaxMetaspaceSize=1g'
+        timeout-minutes: 200
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          # 用 assembleClone 而非 assembleDebug：
-          # clone 变体 initWith(debug)，功能与 debug 完全一致，只是包名多 .clone
-          # 后缀、应用名是 Operit Clone。上游 CI 用的就是它。
-          # --max-workers=2：CMake native 编译本身已经多线程，
-          # Gradle 再并行会叠加内存峰值。
-          ./gradlew :app:assembleClone \
-            --build-cache \
-            --max-workers=2 \
-            --stacktrace \
-            --no-daemon 2>&1 | tee assemble.log
+          # 完整对齐参考仓库 operit-multiagent-build 的成功构建命令：
+          # 它在同样的 ubuntu-24.04 runner 上用 20 分 40 秒跑完了全部 8 个模块的
+          # CMake + assembleClone。关键是不能压低并行度、不能砍堆。
+          # gradle.properties 里 workers.max=16 + jvmargs=-Xmx8192m 保持原样。
+          ./gradlew :app:assembleClone --stacktrace --no-daemon 2>&1 | tee assemble.log
 
       - name: Report cache effectiveness
         if: always()
