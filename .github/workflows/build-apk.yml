@@ -12,7 +12,8 @@ name: Build APK
 #
 # 关键参数（与成功仓库一致，不要下调）：
 #   gradle.properties: jvmargs=-Xmx8192m / workers.max=16 / daemon=true
-#   gradle 命令: --no-daemon（作为 CI 惯例），不加 --max-workers 限制
+#   gradle 命令: --build-cache --max-workers=2（不用 --no-daemon，保留 daemon 复用缓存）
+#   runner 实测仅 2 核 / 7.9G，所有内存与并行配额必须按此规格分配
 
 on:
   workflow_dispatch:
@@ -199,8 +200,7 @@ jobs:
           ./gradlew :app:assembleClone \
             --build-cache \
             --max-workers=2 \
-            --stacktrace \
-            --no-daemon 2>&1 | tee assemble.log
+            --stacktrace 2>&1 | tee assemble.log
           RC=${PIPESTATUS[0]}
           echo "===== GRADLE EXIT CODE: $RC ====="
           if [ "$RC" -ne 0 ]; then
