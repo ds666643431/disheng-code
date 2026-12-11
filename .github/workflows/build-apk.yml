@@ -176,17 +176,33 @@ jobs:
           npm run build:examples:github
           python3 tools/example_packages/sync_example_packages.py --no-hot-reload
 
+      - name: Environment probe
+        shell: bash
+        run: |
+          echo "===== CPU ===="; nproc
+          echo "===== MEMORY ===="; free -m
+          echo "===== JAVA ===="; java -version 2>&1
+
       - name: Assemble APK
         shell: bash
-        timeout-minutes: 200
+        timeout-minutes: 240
         run: |
-          set -euo pipefail
+          set +e
           chmod +x ./gradlew
-          # 完整对齐参考仓库 operit-multiagent-build 的成功构建命令：
-          # 它在同样的 ubuntu-24.04 runner 上用 20 分 40 秒跑完了全部 8 个模块的
-          # CMake + assembleClone。关键是不能压低并行度、不能砍堆。
-          # gradle.properties 里 workers.max=16 + jvmargs=-Xmx8192m 保持原样。
           ./gradlew :app:assembleClone --stacktrace --no-daemon 2>&1 | tee assemble.log
+          RC=${PIPESTATUS[0]}
+          echo "===== GRADLE EXIT CODE: $RC ====="
+          if [ "$RC" -ne 0 ]; then
+            echo "===== LAST 250 LINES ====="
+            tail -250 assemble.log
+            echo "===== KOTLIN ERRORS ====="
+            grep -E '^e: ' assemble.log | head -50 || echo '(none)'
+            echo "===== MEMORY AT FAILURE ====="
+            free -m || true
+            echo "===== OOM CHECK ====="
+            dmesg 2>/dev/null | grep -i 'killed process' | tail -5 || echo '(dmesg unavailable)'
+          fi
+          exit "$RC"
 
       - name: Report cache effectiveness
         if: always()

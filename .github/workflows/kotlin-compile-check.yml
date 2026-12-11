@@ -5,17 +5,6 @@ name: Kotlin Compile Check
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'app/**/*.kt'
-      - 'app/**/*.xml'
-      - 'app/build.gradle.kts'
-      - 'build.gradle.kts'
-      - 'settings.gradle.kts'
-      - 'ci/script/ci_stub_ffmpeg_aar.py'
-      - '.github/workflows/kotlin-compile-check.yml'
-
 concurrency:
   # 不要 cancel-in-progress：全量 Kotlin 编译要 40 分钟以上，
   # 连续推送会把自己顶掉，白等一轮。
