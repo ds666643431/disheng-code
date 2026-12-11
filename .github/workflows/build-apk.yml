@@ -11,9 +11,9 @@ name: Build APK
 #      → 本版本加入 Gradle build cache 目录持久化 + CMake 源码缓存。
 #
 # 关键参数（与成功仓库一致，不要下调）：
-#   gradle.properties: jvmargs=-Xmx8192m / workers.max=16 / daemon=true
-#   gradle 命令: --build-cache --max-workers=2（不用 --no-daemon，保留 daemon 复用缓存）
-#   runner 实测仅 2 核 / 7.9G，所有内存与并行配额必须按此规格分配
+#   gradle.properties: jvmargs=-Xmx8192m / workers.max=4 / daemon=true / Kotlin 独立 daemon 4G
+#   gradle 命令: --build-cache --max-workers=4（不用 --no-daemon，保留 daemon 复用缓存）
+#   runner 实测：private 2核7.9G / public 4核16G。当前按 4 核 16G 配置
 
 on:
   workflow_dispatch:
@@ -199,7 +199,7 @@ jobs:
           chmod +x ./gradlew
           ./gradlew :app:assembleClone \
             --build-cache \
-            --max-workers=2 \
+            --max-workers=4 \
             --stacktrace 2>&1 | tee assemble.log
           RC=${PIPESTATUS[0]}
           echo "===== GRADLE EXIT CODE: $RC ====="
